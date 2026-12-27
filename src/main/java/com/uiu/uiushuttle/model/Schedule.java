@@ -24,6 +24,23 @@ public class Schedule {
     @Enumerated(EnumType.STRING)
     private ScheduleStatus status = ScheduleStatus.SCHEDULED;
 
+    @ManyToOne
+    private Driver driver;
+    private boolean inbound;
+    private long dispatchedAt;
+    private double offsetMeters;
+
+    public Driver getDriver() { return driver; }
+    public void setDriver(Driver driver) { this.driver = driver; }
+    public boolean isInbound() { return inbound; }
+    public void setInbound(boolean inbound) { this.inbound = inbound; }
+    public long getDispatchedAt() { return dispatchedAt; }
+    public double getOffsetMeters() { return offsetMeters; }
+    public void dispatch(long when, double meters) {
+        this.dispatchedAt = when;
+        this.offsetMeters = meters;
+    }
+
     public Schedule() {}
     public Schedule(Bus bus, Route route, LocalTime arrivalTime, LocalTime departureTime, ScheduleStatus status) {
         this.bus = bus;

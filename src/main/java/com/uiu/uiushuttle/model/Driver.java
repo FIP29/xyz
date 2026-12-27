@@ -12,6 +12,7 @@ public class Driver {
     @Column(nullable = false)
     private String name;
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private int points;
 
     public Driver() {}

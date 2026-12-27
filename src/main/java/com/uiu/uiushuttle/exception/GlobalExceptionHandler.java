@@ -9,6 +9,10 @@ import java.util.Map;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String,Object>> invalid(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
 
     @ExceptionHandler(QueueUnderflowException.class)
     public ResponseEntity<Map<String, Object>> handleQueueUnderflow(QueueUnderflowException ex) {

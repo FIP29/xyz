@@ -18,12 +18,12 @@ public abstract class Bus implements Trackable {
 
     private int capacity;
     private int power;
-    private int condition; // 0-100
+    @Column(name="bus_condition") private int condition; // 0-100
     private int tripCount;
 
     // Encapsulation: stored privately, validated in setter
-    private double latitude = 23.8759;   // UIU campus default
-    private double longitude = 90.3795;
+    private double latitude = 23.79736;   // UIU campus default
+    private double longitude = 90.44999;
 
     protected Bus() {}
 

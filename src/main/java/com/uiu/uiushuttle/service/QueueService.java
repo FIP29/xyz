@@ -1,73 +1,51 @@
 package com.uiu.uiushuttle.service;
 
-import com.uiu.uiushuttle.exception.QueueUnderflowException;
-import com.uiu.uiushuttle.exception.ResourceNotFoundException;
+import com.uiu.uiushuttle.exception.*;
 import com.uiu.uiushuttle.model.QueueEntry;
-import com.uiu.uiushuttle.model.Route;
-import com.uiu.uiushuttle.repository.QueueEntryRepository;
-import com.uiu.uiushuttle.repository.RouteRepository;
-import com.uiu.uiushuttle.websocket.UpdatesBroadcaster;
+import com.uiu.uiushuttle.repository.*;
+import java.util.*;
 import org.springframework.stereotype.Service;
-
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
-import java.util.Queue;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class QueueService {
-
-    private final QueueEntryRepository queueRepo;
-    private final RouteRepository routeRepo;
-    private final UpdatesBroadcaster broadcaster;
-
-    public QueueService(QueueEntryRepository queueRepo,
-                        RouteRepository routeRepo,
-                        UpdatesBroadcaster broadcaster) {
-        this.queueRepo = queueRepo;
-        this.routeRepo = routeRepo;
-        this.broadcaster = broadcaster;
+    private final QueueEntryRepository queue;
+    private final RouteRepository routes;
+    public QueueService(QueueEntryRepository queue, RouteRepository routes) {
+        this.queue = queue;
+        this.routes = routes;
     }
 
-    // OOP: java.util.Queue (FIFO) used to represent student order
-    public QueueEntry joinQueue(String studentName, String studentId, Long routeId) {
-        Route route = routeRepo.findById(routeId)
-                .orElseThrow(() -> new ResourceNotFoundException("Route not found: " + routeId));
-
-        QueueEntry entry = queueRepo.save(new QueueEntry(studentName, studentId, route));
-        broadcaster.send("QUEUE_JOIN", Map.of(
-                "routeId", routeId,
-                "studentName", studentName,
-                "studentId", studentId,
-                "count", queueRepo.countByRouteId(routeId)
-        ));
-        return entry;
-    }
-
-    public QueueEntry boardNext(Long routeId) {
-        List<QueueEntry> entries = queueRepo.findByRouteIdOrderByJoinedAtAsc(routeId);
-        if (entries.isEmpty()) {
-            throw new QueueUnderflowException("Queue is empty for route " + routeId);
+    @Transactional
+    public QueueEntry join(String student, Long id) {
+        var route = routes.findById(id).orElseThrow(() -> new ResourceNotFoundException("Unknown stop"));
+        if (!route.isActive()) throw new IllegalArgumentException("This stop is closed.");
+        var entry = queue.findByStudentId(student);
+        if (entry.isPresent()) {
+            if (entry.get().getRoute().getId().equals(id)) return entry.get();
+            queue.delete(entry.get());
+            queue.flush();
         }
-
-        // Load into FIFO queue to honour the Queue data structure
-        Queue<QueueEntry> fifo = new LinkedList<>(entries);
-        QueueEntry head = fifo.poll();
-        queueRepo.delete(head);
-
-        broadcaster.send("QUEUE_BOARD", Map.of(
-                "routeId", routeId,
-                "boardedStudent", head.getStudentName(),
-                "count", queueRepo.countByRouteId(routeId)
-        ));
-        return head;
+        return queue.save(new QueueEntry("Student",student,route));
     }
 
-    public List<QueueEntry> listQueue(Long routeId) {
-        return queueRepo.findByRouteIdOrderByJoinedAtAsc(routeId);
+    @Transactional
+    public void leave(String student) { queue.findByStudentId(student).ifPresent(queue::delete); }
+
+    @Transactional
+    public void boardNext(Long routeId) {
+        var entries = queue.findByRouteIdOrderByJoinedAtAscIdAsc(routeId);
+        if (entries.isEmpty()) throw new QueueUnderflowException("Nobody is waiting here.");
+        queue.delete(entries.get(0));
     }
 
-    public long count(Long routeId) {
-        return queueRepo.countByRouteId(routeId);
+    public Map<String,Object> mine(String student) {
+        var me = queue.findByStudentId(student);
+        if (me.isEmpty()) return Map.of();
+        Long id = me.get().getRoute().getId();
+        var ids = queue.findByRouteIdOrderByJoinedAtAscIdAsc(id).stream().map(QueueEntry::getId).toList();
+        return Map.of("routeId",id,"position",ids.indexOf(me.get().getId())+1,"count",ids.size());
     }
+
+    public long count(Long id) { return queue.countByRouteId(id); }
 }

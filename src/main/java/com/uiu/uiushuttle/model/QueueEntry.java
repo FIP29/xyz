@@ -13,7 +13,7 @@ public class QueueEntry {
     @Column(nullable = false)
     private String studentName;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String studentId;
 
     private LocalDateTime joinedAt;

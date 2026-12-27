@@ -1,187 +1,100 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>UIU Shuttle — Student</title>
-    <style>
-        body { font-family: system-ui, Arial, sans-serif; margin: 0; background: #f4f6fa; color: #1e2433; }
-        header { background: #0b2545; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
-        header h1 { margin: 0; font-size: 18px; }
-        header a { color: #ffb703; text-decoration: none; font-size: 13px; }
-        .wrap { max-width: 1000px; margin: 20px auto; padding: 0 16px; }
-        .card { background: #fff; border-radius: 10px; padding: 16px 20px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
-        .card h2 { margin: 0 0 12px; font-size: 16px; color: #0b2545; }
-        table { width: 100%; border-collapse: collapse; font-size: 14px; }
-        th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #eef0f5; }
-        th { color: #6b7280; font-weight: 600; font-size: 12px; text-transform: uppercase; }
-        .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
-        .SCHEDULED { background: #e0e7ff; color: #3730a3; }
-        .ARRIVED { background: #dcfce7; color: #166534; }
-        .DEPARTED { background: #e5e7eb; color: #374151; }
-        .DELAYED { background: #fee2e2; color: #991b1b; }
-        .EASY { background: #dcfce7; color: #166534; }
-        .MEDIUM { background: #fef3c7; color: #92400e; }
-        .HARD { background: #fee2e2; color: #991b1b; }
-        .routes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-        .route-box { border: 1px solid #eef0f5; border-radius: 8px; padding: 10px; }
-        .route-box h3 { margin: 0 0 8px; font-size: 13px; color: #6b7280; text-transform: uppercase; }
-        .route-item { padding: 4px 0; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
-        .qcount { font-weight: 700; color: #0b2545; background: #eef2ff; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
-        input, select, button { font-size: 14px; padding: 8px 10px; border-radius: 6px; border: 1px solid #d1d5db; }
-        button { background: #0b2545; color: #fff; border: none; cursor: pointer; }
-        button:hover { background: #13315c; }
-        .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-        .ws-status { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: #e5e7eb; }
-        .ws-status.on { background: #dcfce7; color: #166534; }
-        .ws-status.off { background: #fee2e2; color: #991b1b; }
-    </style>
-</head>
-<body>
-<header>
-    <h1>🚌 UIU Shuttle — Student Portal</h1>
-    <div>
-        <span id="wsStatus" class="ws-status off">WebSocket: connecting…</span>
-        <a href="/admin.html" style="margin-left:16px;">Supervisor →</a>
-    </div>
-</header>
-
-<div class="wrap">
-
-    <div class="card">
-        <h2>Today's Schedules</h2>
-        <table>
-            <thead>
-            <tr><th>#</th><th>Bus</th><th>Route</th><th>Arrival</th><th>Departure</th><th>Status</th></tr>
-            </thead>
-            <tbody id="scheduleBody"></tbody>
-        </table>
-    </div>
-
-    <div class="card">
-        <h2>Routes by Difficulty</h2>
-        <div class="routes" id="routesBox"></div>
-    </div>
-
-    <div class="card">
-        <h2>Join Boarding Queue</h2>
-        <div class="row">
-            <input id="studentName" placeholder="Student Name"/>
-            <input id="studentId" placeholder="Student ID (e.g. 221-15-0001)"/>
-            <select id="routeSelect"></select>
-            <button onclick="joinQueue()">Join Queue</button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>UIU Shuttle Simulator • United City</title>
+    <link rel="icon" href="/logo.svg" />
+    <link rel="stylesheet" href="/assets/style.css" />
+    <script type="module" src="/assets/main.js"></script>
+  </head>
+  <body>
+    <header>
+      <button class="brand" data-act="home"><img src="/logo.svg" alt="" width="42" />UIU Shuttle</button>
+      <nav>
+        <button data-act="campus" class="active" aria-current="page"><i data-i="box"></i>3D Campus</button>
+        <button data-act="map"><i data-i="map"></i>Live Map</button>
+        <button data-act="schedule"><i data-i="calendar-days"></i>Schedule</button>
+      </nav>
+      <div class="actions">
+        <button class="icon" data-act="help" title="Help and controls" aria-label="Help and controls">
+          <i data-i="circle-help"></i>
+        </button>
+        <span class="divider"></span>
+        <button id="account" class="primary" data-act="account"><i data-i="log-in"></i>Sign in</button>
+      </div>
+    </header>
+    <main>
+      <div id="scene" aria-label="Interactive 3D campus. Drag to rotate and scroll to zoom."></div>
+      <div id="map" hidden></div>
+      <div id="tags">
+        <button class="pin building" data-act="campus-info"><i data-i="graduation-cap"></i>UIU Campus</button>
+        <button class="pin station" data-act="station">
+          <i data-i="bus-front"></i><span>Shuttle 02</span>
+        </button>
+      </div>
+      <aside id="feed" class="panel">
+        <button class="feed-title" data-act="toggle" aria-expanded="true">
+          <i data-i="radio"></i>
+          <h1>Live Shuttles</h1>
+          <span id="online" class="signal off">Sync</span><i data-i="chevron-up"></i>
+        </button>
+        <div class="feed-content">
+          <div id="list"></div>
+          <button data-act="all" class="feed-foot">View all routes<i data-i="arrow-right"></i></button>
         </div>
-        <p id="joinMsg" style="font-size:13px;color:#6b7280;margin-top:10px;"></p>
-    </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
-<script>
-    let schedules = [];
-    let routes = [];
-    const queueCounts = {}; // routeId -> count
-
-    async function loadRoutes() {
-        routes = await fetch('/api/routes').then(r => r.json());
-        renderRoutes();
-        const sel = document.getElementById('routeSelect');
-        sel.innerHTML = routes.map(r => `<option value="${r.id}">${r.name} (${r.difficulty})</option>`).join('');
-    }
-
-    async function loadSchedules() {
-        schedules = await fetch('/api/schedules').then(r => r.json());
-        renderSchedules();
-    }
-
-    async function loadQueueCounts() {
-        for (const r of routes) {
-            const c = await fetch(`/api/queue/${r.id}/count`).then(x => x.json());
-            queueCounts[r.id] = c.count;
-        }
-        renderRoutes();
-    }
-
-    function renderSchedules() {
-        const body = document.getElementById('scheduleBody');
-        if (!schedules.length) {
-            body.innerHTML = `<tr><td colspan="6" style="color:#9ca3af;">No schedules yet.</td></tr>`;
-            return;
-        }
-        body.innerHTML = schedules.map(s => `
-            <tr>
-                <td>${s.id}</td>
-                <td>${s.bus?.plateNumber ?? '—'} <small style="color:#9ca3af;">(${s.bus?.busCategory ?? ''})</small></td>
-                <td>${s.route?.name ?? '—'}</td>
-                <td>${s.arrivalTime ?? '—'}</td>
-                <td>${s.departureTime ?? '—'}</td>
-                <td><span class="pill ${s.status}">${s.status}</span></td>
-            </tr>`).join('');
-    }
-
-    function renderRoutes() {
-        const box = document.getElementById('routesBox');
-        const groups = { EASY: [], MEDIUM: [], HARD: [] };
-        routes.forEach(r => groups[r.difficulty]?.push(r));
-        box.innerHTML = Object.entries(groups).map(([diff, list]) => `
-            <div class="route-box">
-                <h3><span class="pill ${diff}">${diff}</span></h3>
-                ${list.map(r => `
-                    <div class="route-item">
-                        <span>${r.name}</span>
-                        <span class="qcount" id="q-${r.id}">${queueCounts[r.id] ?? 0} in queue</span>
-                    </div>`).join('')}
-            </div>`).join('');
-    }
-
-    async function joinQueue() {
-        const name = document.getElementById('studentName').value.trim();
-        const sid = document.getElementById('studentId').value.trim();
-        const routeId = document.getElementById('routeSelect').value;
-        if (!name || !sid) { alert('Enter name and student ID'); return; }
-        const res = await fetch('/api/queue/join', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ studentName: name, studentId: sid, routeId })
-        });
-        if (res.ok) {
-            document.getElementById('joinMsg').textContent = `✅ ${name} joined the queue for route #${routeId}.`;
-            document.getElementById('studentName').value = '';
-            document.getElementById('studentId').value = '';
-        } else {
-            document.getElementById('joinMsg').textContent = '❌ Failed to join queue.';
-        }
-    }
-
-    // ---- WebSocket ----
-    const wsStatus = document.getElementById('wsStatus');
-    const sock = new SockJS('/ws');
-    const stomp = Stomp.over(sock);
-    stomp.debug = null;
-
-    stomp.connect({}, () => {
-        wsStatus.textContent = 'WebSocket: connected';
-        wsStatus.className = 'ws-status on';
-        stomp.subscribe('/topic/updates', (msg) => {
-            const update = JSON.parse(msg.body);
-            console.log('WS update:', update);
-            if (update.type === 'SCHEDULE_CREATED' || update.type === 'SCHEDULE_STATUS') {
-                loadSchedules();
-            }
-            if (update.type === 'QUEUE_JOIN' || update.type === 'QUEUE_BOARD') {
-                loadQueueCounts();
-            }
-        });
-    }, () => {
-        wsStatus.textContent = 'WebSocket: disconnected';
-        wsStatus.className = 'ws-status off';
-    });
-
-    // initial load
-    (async () => {
-        await loadRoutes();
-        await loadSchedules();
-        await loadQueueCounts();
-    })();
-</script>
-</body>
+      </aside>
+      <div class="switch panel">
+        <button class="icon active" data-act="day" aria-label="Day view" title="Day view">
+          <i data-i="sun"></i>
+        </button>
+        <button class="icon" data-act="night" aria-label="Night view" title="Night view">
+          <i data-i="moon"></i>
+        </button>
+      </div>
+      <div class="controls">
+        <div class="panel zoom">
+          <button class="icon" data-act="plus" title="Zoom in" aria-label="Zoom in">
+            <i data-i="plus"></i>
+          </button>
+          <button class="icon" data-act="minus" title="Zoom out" aria-label="Zoom out">
+            <i data-i="minus"></i>
+          </button>
+        </div>
+        <button class="panel icon" data-act="reset" title="Reset view" aria-label="Reset view">
+          <i data-i="locate-fixed"></i>
+        </button>
+        <button class="panel icon" data-act="expand" title="Fullscreen" aria-label="Fullscreen">
+          <i data-i="maximize"></i>
+        </button>
+      </div>
+      <div class="location panel">
+        <i data-i="map-pin"></i><strong>United City, Dhaka</strong><span class="divider"></span><time></time>
+      </div>
+      <div class="bottom">
+        <button data-act="explore" id="explore">
+          <span
+            ><svg
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              fill="none"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2.2"
+              aria-hidden="true"
+            >
+              <circle cx="14.3" cy="4.2" r="2.1" fill="currentColor" stroke="none" />
+              <path
+                d="m5 12 1.7-3.3 4.3-1.2 3.6 3.8 3.8.9M11 7.5l-1.1 6.1 4.9 2.7 1 5M9.9 13.6l-1.5 4.6-4 3"
+              /></svg></span
+          >Explore campus<i data-i="arrow-right"></i>
+        </button>
+        <button id="tracking" data-act="untrack" hidden></button>
+        <button id="exit" data-act="exit" hidden><i data-i="x"></i>Exit walk</button>
+      </div>
+      <div id="joystick" hidden><div></div></div>
+      <div id="notice" role="status" hidden></div>
+    </main>
+    <dialog><div id="content"></div></dialog>
+  </body>
 </html>

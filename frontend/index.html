@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>UIU Shuttle Simulator • United City</title>
+    <link rel="icon" href="/logo.svg" />
+    <link rel="stylesheet" href="/assets/style.css" />
+    <script type="module" src="/assets/main.js"></script>
+  </head>
+  <body>
+    <header>
+      <button class="brand" data-act="home"><img src="/logo.svg" alt="" width="42" />UIU Shuttle</button>
+      <nav>
+        <button data-act="campus" class="active" aria-current="page"><i data-i="box"></i>3D Campus</button>
+        <button data-act="map"><i data-i="map"></i>Live Map</button>
+        <button data-act="schedule"><i data-i="calendar-days"></i>Schedule</button>
+      </nav>
+      <div class="actions">
+        <button class="icon" data-act="help" title="Help and controls" aria-label="Help and controls">
+          <i data-i="circle-help"></i>
+        </button>
+        <span class="divider"></span>
+        <button id="account" class="primary" data-act="account"><i data-i="log-in"></i>Sign in</button>
+      </div>
+    </header>
+    <main>
+      <div id="scene" aria-label="Interactive 3D campus. Drag to rotate and scroll to zoom."></div>
+      <div id="map" hidden></div>
+      <div id="tags">
+        <button class="pin building" data-act="campus-info"><i data-i="graduation-cap"></i>UIU Campus</button>
+        <button class="pin station" data-act="station">
+          <i data-i="bus-front"></i><span>Shuttle 02</span>
+        </button>
+      </div>
+      <aside id="feed" class="panel">
+        <button class="feed-title" data-act="toggle" aria-expanded="true">
+          <i data-i="radio"></i>
+          <h1>Live Shuttles</h1>
+          <span id="online" class="signal off">Sync</span><i data-i="chevron-up"></i>
+        </button>
+        <div class="feed-content">
+          <div id="list"></div>
+          <button data-act="all" class="feed-foot">View all routes<i data-i="arrow-right"></i></button>
+        </div>
+      </aside>
+      <div class="switch panel">
+        <button class="icon active" data-act="day" aria-label="Day view" title="Day view">
+          <i data-i="sun"></i>
+        </button>
+        <button class="icon" data-act="night" aria-label="Night view" title="Night view">
+          <i data-i="moon"></i>
+        </button>
+      </div>
+      <div class="controls">
+        <div class="panel zoom">
+          <button class="icon" data-act="plus" title="Zoom in" aria-label="Zoom in">
+            <i data-i="plus"></i>
+          </button>
+          <button class="icon" data-act="minus" title="Zoom out" aria-label="Zoom out">
+            <i data-i="minus"></i>
+          </button>
+        </div>
+        <button class="panel icon" data-act="reset" title="Reset view" aria-label="Reset view">
+          <i data-i="locate-fixed"></i>
+        </button>
+        <button class="panel icon" data-act="expand" title="Fullscreen" aria-label="Fullscreen">
+          <i data-i="maximize"></i>
+        </button>
+      </div>
+      <div class="location panel">
+        <i data-i="map-pin"></i><strong>United City, Dhaka</strong><span class="divider"></span><time></time>
+      </div>
+      <div class="bottom">
+        <button data-act="explore" id="explore">
+          <span
+            ><svg
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              fill="none"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2.2"
+              aria-hidden="true"
+            >
+              <circle cx="14.3" cy="4.2" r="2.1" fill="currentColor" stroke="none" />
+              <path
+                d="m5 12 1.7-3.3 4.3-1.2 3.6 3.8 3.8.9M11 7.5l-1.1 6.1 4.9 2.7 1 5M9.9 13.6l-1.5 4.6-4 3"
+              /></svg></span
+          >Explore campus<i data-i="arrow-right"></i>
+        </button>
+        <button id="tracking" data-act="untrack" hidden></button>
+        <button id="exit" data-act="exit" hidden><i data-i="x"></i>Exit walk</button>
+      </div>
+      <div id="joystick" hidden><div></div></div>
+      <div id="notice" role="status" hidden></div>
+    </main>
+    <dialog><div id="content"></div></dialog>
+  </body>
+</html>

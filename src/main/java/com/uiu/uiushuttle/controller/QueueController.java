@@ -1,40 +1,54 @@
 package com.uiu.uiushuttle.controller;
 
-import com.uiu.uiushuttle.model.QueueEntry;
 import com.uiu.uiushuttle.service.QueueService;
+import com.uiu.uiushuttle.repository.RouteRepository;
+import com.uiu.uiushuttle.websocket.UpdatesBroadcaster;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-import java.util.Map;
+import java.security.Principal;
+import java.util.*;
 
 @RestController
 @RequestMapping("/api/queue")
 public class QueueController {
-
-    private final QueueService queueService;
-    public QueueController(QueueService queueService) { this.queueService = queueService; }
-
-    @GetMapping("/{routeId}")
-    public List<QueueEntry> list(@PathVariable Long routeId) {
-        return queueService.listQueue(routeId);
+    private final QueueService queue;
+    private final RouteRepository routes;
+    private final UpdatesBroadcaster events;
+    public QueueController(QueueService queue, RouteRepository routes, UpdatesBroadcaster events) {
+        this.queue = queue;
+        this.routes = routes;
+        this.events = events;
     }
+    public record Join(@NotNull Long routeId) {}
 
-    @GetMapping("/{routeId}/count")
-    public Map<String, Object> count(@PathVariable Long routeId) {
-        return Map.of("routeId", routeId, "count", queueService.count(routeId));
-    }
+    @GetMapping("/me")
+    public Map<String,Object> mine(Principal user) { return queue.mine(user.getName()); }
 
     @PostMapping("/join")
-    public QueueEntry join(@RequestBody Map<String, String> body) {
-        return queueService.joinQueue(
-                body.get("studentName"),
-                body.get("studentId"),
-                Long.valueOf(body.get("routeId"))
-        );
+    public synchronized Map<String,Object> join(Principal user, @Valid @RequestBody Join request) {
+        queue.join(user.getName(),request.routeId());
+        events.send("QUEUE", true);
+        return mine(user);
     }
-
+    @DeleteMapping("/me")
+    public synchronized void leave(Principal user) {
+        queue.leave(user.getName());
+        events.send("QUEUE", true);
+    }
+    @GetMapping("/counts")
+    public Map<Long,Long> counts() {
+        Map<Long,Long> counts = new HashMap<>();
+        routes.findAll().forEach(r -> counts.put(r.getId(),queue.count(r.getId())));
+        return counts;
+    }
+    @GetMapping("/{routeId}/count")
+    public Map<String,Object> count(@PathVariable Long routeId) {
+        return Map.of("routeId",routeId,"count",queue.count(routeId));
+    }
     @PostMapping("/board/{routeId}")
-    public QueueEntry board(@PathVariable Long routeId) {
-        return queueService.boardNext(routeId);
+    public synchronized void board(@PathVariable Long routeId) {
+        queue.boardNext(routeId);
+        events.send("QUEUE",true);
     }
 }

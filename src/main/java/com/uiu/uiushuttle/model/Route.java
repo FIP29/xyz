@@ -15,6 +15,14 @@ public class Route {
     @Enumerated(EnumType.STRING)
     private Difficulty difficulty;
 
+    @Enumerated(EnumType.STRING)
+    private Traffic traffic = Traffic.LIGHT;
+    private boolean active = true;
+    public Traffic getTraffic() { return traffic; }
+    public void setTraffic(Traffic traffic) { this.traffic = traffic; }
+    public boolean isActive() { return active; }
+    public void setActive(boolean active) { this.active = active; }
+
     public Route() {}
     public Route(String name, Difficulty difficulty) {
         this.name = name;
