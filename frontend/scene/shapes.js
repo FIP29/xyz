@@ -7,15 +7,18 @@ const shapes = {
   round: new RoundedBoxGeometry(1, 1, 1, 2, 0.1),
   drum: new T.CylinderGeometry(0.5, 0.5, 1, 12),
   cone: new T.CylinderGeometry(0.04, 0.5, 1, 7),
-  leaf: new T.IcosahedronGeometry(0.5, 0),
-  crown: new T.DodecahedronGeometry(0.5, 0),
   ball: new T.SphereGeometry(0.5, 20, 12),
   dome: new T.SphereGeometry(0.5, 24, 12, 0, pi * 2, 0, pi / 2),
   shade: new T.PlaneGeometry(),
 }
 const material = new T.MeshLambertMaterial()
-const foliage = new T.MeshLambertMaterial({ flatShading: true })
-function texture(w, h, draw) {
+const finishes = {}
+export function surface(name, mat, geometry = shapes.box) {
+  shapes[name] = geometry
+  finishes[name] = mat
+  return mat
+}
+export function texture(w, h, draw) {
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = T.MathUtils.ceilPowerOfTwo(h)
@@ -78,7 +81,7 @@ export function kit(root, shadow = true) {
   }
   function finish() {
     for (const [type, items] of Object.entries(batches)) {
-      const mat = type === 'shade' ? shadowMat : type === 'leaf' || type === 'crown' ? foliage : material
+      const mat = type === 'shade' ? shadowMat : (finishes[type] ?? material)
       const mesh = new T.InstancedMesh(shapes[type], mat, items.length)
       items.forEach(([matrix, color], i) => {
         mesh.setMatrixAt(i, matrix)

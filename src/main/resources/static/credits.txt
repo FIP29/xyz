@@ -6,6 +6,20 @@ Routes from OSRM (https://project-osrm.org/). Vector tiles from https://tiles.op
 OpenFreeMap https://openfreemap.org/ | © OpenMapTiles https://openmaptiles.org/
 
 
+3D district data © OpenStreetMap contributors (ODbL 1.0). Adapted from
+https://uiu.asia/map-data.js and converted to the local campus coordinate system.
+Reusable extract: https://github.com/FIP29/xyz/blob/main/frontend/scene/district.json
+Visual references: https://github.com/mdanikhasan-me/United-City-Live and https://uiu.asia/
+
+Environment photography and tile textures from Poly Haven (CC0 1.0).
+Images are resized and encoded as WebP. The sky also provides glass reflections.
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+https://polyhaven.com/a/brick_wall_001
+https://polyhaven.com/a/brick_pavement_03
+https://polyhaven.com/a/concrete_wall_001
+https://polyhaven.com/a/clean_asphalt
+https://polyhaven.com/a/grass_ground
+
 three
 
 The MIT License

@@ -498,13 +498,17 @@ async function action(act, id) {
         'UIU Campus',
         '<div class="stack"><p>United International University<br>United City, Madani Avenue, Dhaka</p>' +
           button('focus', 'See the main gate', 'primary', 'locate-fixed') +
+          button('field-view', 'View from the sports field', 'secondary', 'map-pin') +
+          button('mosque-view', 'Masjid Al Mustafa', 'secondary', 'map-pin') +
           button('explore', 'Explore campus', 'secondary', 'footprints') +
           '</div>'
       )
       break
+    case 'field-view':
+    case 'mosque-view':
     case 'focus':
       dialog.close()
-      campus?.focus()
+      campus?.focus(act)
       break
     case 'help':
       help()

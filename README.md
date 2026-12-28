@@ -7,7 +7,7 @@ A browser-based simulation of shuttle operations around United International Uni
 The compiled frontend and local Dhaka map are included. With Java 17 or later, run the supplied JAR from its download folder.
 
 ```sh
-java -jar UIU-Shuttle.jar
+java -jar UIU-Shuttle-3D.jar
 ```
 
 Open [the campus](http://localhost:8080/) or [the supervisor panel](http://localhost:8080/admin.html). Choose another port by adding `--server.port=3000`. A WebGL-enabled browser with hardware acceleration is recommended. No map token or CDN connection is needed.
@@ -24,14 +24,14 @@ Use a regular window and a private window for independent logins.
 | Second student | 011231002 | student123 |
 | Supervisor | admin | admin123 |
 
-- **Public dashboard** — Drag the campus to orbit. Right-drag to pan, scroll or pinch to zoom, and reset with the crosshair. Select a shuttle, view routes, or switch between day and night. On small screens, tap Live Shuttles to expand the feed.
+- **Public dashboard** — Drag the campus to orbit. Right-drag to pan, scroll or pinch to zoom, and reset with the crosshair. Click the UIU Campus pin for the gate, sports field and Masjid Al Mustafa viewpoints. Select a shuttle, view routes, or switch between day and night. On small screens, tap Live Shuttles to expand the feed.
 - **Student** — Open My stop, select UIU Campus or a city stop and check in. Switching stops gives up the previous place in line. Choose a shuttle to follow it in 3D. The daily timetable uses Dhaka time. Choose Explore campus and an avatar. Move with WASD, the arrow keys or the touch joystick. Drag to look around. Shift increases walking speed. Press Esc to return.
 - **Supervisor** — Assign a bus and driver, select the city endpoint and direction, and set the arrival and departure at the starting stop. Save the trip. Boarding holds a bus at the origin, En route starts movement, Delayed pauses it and Arrived puts it at the destination. Scheduled removes it from the live feed. A driver or bus cannot serve two active trips. Use Stops & queues to set traffic, close or reopen a stop, or board the next student in FIFO order.
 - **Live update check** — Leave the student's schedule open. In the supervisor window, change a departure time or dispatch state and save. The student's view updates without refreshing. Board the student from Stops & queues and check My stop again.
 
 ## Data and limits
 
-The application runs a simulation, with no connection to UIU identity services, official schedules, vehicle trackers or live traffic sensors. Do not rely on it for travel. City locations, example dispatches and drivers are demonstration data. The campus is a stylized exterior model with approximate dimensions. GPS tracking uses a separate geographic view. Nearby parked coaches and cars in the campus scene provide scenery. The labeled gate coach reflects a bus boarding at or arriving on campus.
+The application runs a simulation, with no connection to UIU identity services, official schedules, vehicle trackers or live traffic sensors. Do not rely on it for travel. City locations, example dispatches and drivers are demonstration data. The 3D campus is an exterior reconstruction. Road alignments, waterways and the sports ground follow mapped data. Heights, façades, planting, paths, the distant skyline and interior details are illustrative. GPS tracking uses a separate geographic view. Nearby parked coaches and cars in the campus scene provide scenery. The labeled gate coach reflects a bus boarding at or arriving on campus.
 
 - The seven original route names are modeled as city stops paired with UIU Campus. Paths are examples from OpenStreetMap roads. The same sample line is traversed both ways, including on roads that may be one-way. En route trips repeat until a supervisor changes the status. Dispatch is manual and independent of the scheduled time. Traffic is supervisor-reported. City route traffic controls simulation speed and ETA. Boarding is a separate manual action.
 - H2 in-memory mode starts with sample data and public demo credentials. Restarting resets all demo changes. The demo must stay private. The student roster is a small server-side allowlist, with passwords hashed in memory by Spring Security. A real deployment needs university authentication, authorized credentials, verified routes and real telemetry.
@@ -61,3 +61,15 @@ Run `./mvnw test` for session permissions, schedule dispatch, queue ordering and
 The supplied shuttle photographs, [United City Live](https://github.com/mdanikhasan-me/United-City-Live) by MD Anik Hasan and the [UIU campus reference](https://uiu.asia/) by Md. Fahim Bin Amin informed the design. The Three.js environment and buses are built programmatically for this project.
 
 The bundled geographic data is © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licensed under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Local vector tiles are from [OpenFreeMap](https://openfreemap.org/) using the [OpenMapTiles](https://openmaptiles.org/) schema. Sample routes use [OSRM](https://project-osrm.org/). The geographic files are included in their reusable form. See `src/main/resources/static/credits.txt` for dependencies and attributions.
+
+
+## Editing the 3D campus
+
+Start with `frontend/scene/`. The model is built in Three.js with reusable geometry and instanced materials. No separate modelling application is required.
+
+- `district.json` contains the local OpenStreetMap extract in metres. To convert the source sample centred on 23.7975° N, 90.4498° E, subtract 7 m east and 36 m north from its offsets to get E and N. Then use x = 0.974 E + 0.225 N and z = 0.225 E − 0.974 N. Positive y is up. Keep the road indices in `shuttleAccess` in sync if reordering the road arrays.
+- `world.js` places roads, the field, coach bays and neighbouring buildings. `architecture.js` defines the academic wings and mosque. Update the collision bounds when changing building footprints. `landscape.js` generates foliage and `finishes.js` loads local textures and controls the sky and lighting.
+- `streets.js` converts simulation distances into points along the approach. The 3D buses follow a local approximation for the last 310 m at campus. The separate Live Map uses the full route geometry.
+- Run `npm test` and `npm run build` after making changes. The included `campus.webp` is a still from the initial camera position for loading and WebGL fallback. Refresh it when changing that view.
+
+The converted district data is available in this repository under ODbL 1.0, derived from [the UIU map sample](https://uiu.asia/map-data.js) © OpenStreetMap contributors. The sky and surface images were resized from [Poly Haven](https://polyhaven.com/) CC0 assets. See the bundled credits for individual sources.

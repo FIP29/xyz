@@ -5,7 +5,7 @@ import { pi } from './shapes.js'
 
 export function campus(el, tags) {
   const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(39, 1, 0.16, 1300)
+    camera = new T.PerspectiveCamera(39, 1, 0.32, 1400)
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })
   el.append(renderer.domElement)
   renderer.shadowMap.enabled = true
@@ -15,19 +15,30 @@ export function campus(el, tags) {
   const gl = renderer.getContext(),
     debug = gl.getExtension('WEBGL_debug_renderer_info')
   const software = debug && /swiftshader|llvmpipe/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
-  const fog = new T.FogExp2(0xc7e3f4, 0.00192)
+  const fog = new T.FogExp2(0xc5d7e5, 0.00192)
   scene.fog = fog
-  const sky = new T.HemisphereLight(0xfff8ef, 0xc0d2ed, 1.71)
-  const sun = new T.DirectionalLight(0xfff0cd, 2.13)
-  sun.position.set(-95, 164, 93)
+  const sky = new T.HemisphereLight(0xeaf4ff, 0xb1ada9, 1.67)
+  const sun = new T.DirectionalLight(0xfff1df, 3.02)
+  sun.position.set(80, 117, 113)
   sun.castShadow = true
   Object.assign(sun.shadow.camera, { left: -117, right: 117, bottom: -114, top: 114, far: 450 })
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.bias = -0.00026
   sun.shadow.normalBias = 0.088
-  scene.add(sun, sky)
-  const { blocks, liveBus, update } = world(scene)
-  // Map the first section of each GPS path onto the stylized campus approach.
+  scene.add(sun, sun.target, sky)
+  // Cache a local shadow map. Only move it after a significant pan or walk.
+  function centerShadows(x, z) {
+    if (Math.abs(sun.target.position.x - x) < 65 && Math.abs(sun.target.position.z - z) < 65) return
+    sun.target.position.set(x, 0, z)
+    sun.position.set(x + 80, 117, z + 113)
+    renderer.shadowMap.needsUpdate = true
+  }
+  let loaded = false
+  const { blocks, liveBus, lighting, approach, update } = world(scene, () => {
+    loaded = dirty = true
+    renderer.shadowMap.needsUpdate = true
+  })
+  // Follow the same centreline as the district roads, even for coarse public signals.
   const nearGate = new Map()
   function motion(signals) {
     const nearby = signals.filter((s) => s.gateMeters < 310 && ['DEPARTED', 'DELAYED'].includes(s.status))
@@ -45,18 +56,20 @@ export function campus(el, tags) {
         nearGate.set(s.id, b)
         scene.add(b)
       }
-      const d = s.gateMeters
-      const lane = s.inbound ? 4 : -3
-      const x = 3 + Math.min(63 + lane, d)
-      const z = 52 + lane - Math.max(0, d - 63 - lane)
-      b.userData.to = new T.Vector3(x, 0.15, z)
-      b.rotation.y = (d < 63 + lane ? 0 : pi / 2) + (s.inbound ? pi : 0)
-      if (!b.userData.initialized || software || b.position.distanceTo(b.userData.to) > 35)
-        b.position.copy(b.userData.to)
-      b.userData.initialized = true
+      const state = b.userData
+      if (state.to === s.gateMeters && state.inbound === s.inbound) continue
+      state.inbound = s.inbound
+      state.to = s.gateMeters
+      if (state.distance === undefined || software || Math.abs(state.to - state.distance) > 35)
+        state.distance = state.to
       dirty = true
     }
   }
+  // Anisotropic filtering is especially expensive on a CPU WebGL fallback.
+  if (software)
+    scene.traverse((mesh) => {
+      if (mesh.material?.map) mesh.material.map.anisotropy = 1
+    })
   const people = [avatar(false), avatar(true)]
   scene.add(...people)
   people.forEach((a) => (a.visible = false))
@@ -69,7 +82,6 @@ export function campus(el, tags) {
     home = true,
     walking = null,
     active = true,
-    night = false,
     selected = null
   let dirty = true
   let width = 0,
@@ -81,23 +93,23 @@ export function campus(el, tags) {
   function reset() {
     dirty = true
     home = true
-    yaw = 0.64
-    pitch = 0.29
+    yaw = -0.57
+    pitch = 0.205
     const aspect = width / height
-    distance = Math.max(196, 276 / aspect)
-    target = new T.Vector3(-18, 15, 13)
+    distance = Math.max(182, 298 / aspect)
+    target = new T.Vector3(-19, 18, -7)
     if (width < 760) {
-      distance = Math.max(192, 139 / aspect)
-      target.set(0, 9, 7)
+      distance = Math.max(193, 183 / aspect)
+      target.set(0, 13, 7)
     }
     camera.fov = walking ? 58 : 39
     camera.updateProjectionMatrix()
     if (walking) {
       distance = 4.7
-      pitch = 0.21
-      yaw = 1.35
+      pitch = 0.085
+      yaw = -0.44
       walking.rotation.y = pi + yaw
-      walking.position.set(23, 0.24, 42.1)
+      walking.position.set(-7, 0.16, 52.4)
     }
   }
   function resize() {
@@ -123,16 +135,18 @@ export function campus(el, tags) {
   }
   function setNight(value) {
     dirty = true
-    night = value
+
+    lighting.light(value)
     el.classList.toggle('night', value)
-    fog.color.setHex(value ? 0x192f53 : 0xc7e3f4)
-    sky.intensity = value ? 0.84 : 1.71
-    sky.color.setHex(value ? 0x91baff : 0xfff8ef)
-    sun.intensity = value ? 0.38 : 2.13
-    sun.color.setHex(value ? 0x99bcff : 0xfff0cd)
+    fog.color.setHex(value ? 0x172d4c : 0xc5d7e5)
+    sky.intensity = value ? 0.84 : 1.67
+    sky.color.setHex(value ? 0x91baff : 0xeaf4ff)
+    sun.intensity = value ? 0.38 : 3.02
+    sun.color.setHex(value ? 0x99bcff : 0xfff1df)
   }
   const touches = new Map()
   el.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('a')) return
     touches.set(e.pointerId, [e.clientX, e.clientY])
     el.setPointerCapture(e.pointerId)
   })
@@ -150,8 +164,8 @@ export function campus(el, tags) {
     } else if (e.buttons === 2 && !walking) {
       target.x -= (((x - old[0]) * Math.cos(yaw) + (y - old[1]) * Math.sin(yaw)) * distance) / height
       target.z -= (((y - old[1]) * Math.cos(yaw) - (x - old[0]) * Math.sin(yaw)) * distance) / height
-      target.x = T.MathUtils.clamp(target.x, -95, 95)
-      target.z = T.MathUtils.clamp(target.z, -150, 80)
+      target.x = T.MathUtils.clamp(target.x, -210, 195)
+      target.z = T.MathUtils.clamp(target.z, -310, 95)
     } else {
       yaw -= (x - old[0]) * 0.005
       pitch = T.MathUtils.clamp(pitch + (y - old[1]) * 0.004, walking ? -0.08 : 0.105, walking ? 1.21 : 1.48)
@@ -201,14 +215,14 @@ export function campus(el, tags) {
       const speed = (dt * (keys.has('ShiftLeft') ? 7 : 4.7)) / Math.max(1, length)
       const dx = x * Math.cos(yaw) + z * Math.sin(yaw),
         dz = -x * Math.sin(yaw) + z * Math.cos(yaw)
-      const extra = liveBus.visible ? [[liveBus.position.x - 7.5, liveBus.position.x + 7.5, 45, 49.2]] : []
+      const extra = liveBus.visible ? [[-6.1, 6.1, 44.4, 47.6]] : []
       move([...blocks, ...extra], walking.position, speed * dx, speed * dz)
       walking.rotation.y = Math.atan2(dx, dz)
       step += speed * length * 2.7
     } else step = 0
     walking.userData.step(step)
     const { x: px, z: pz } = walking.position
-    walking.position.y = pz < -37 && Math.abs(px) < 44 ? 0.33 : 0.24
+    walking.position.y = pz < -60 && Math.abs(px) < 40 ? 0.09 : 0.163
     target.copy(walking.position)
     target.y += 1.13
   }
@@ -217,14 +231,18 @@ export function campus(el, tags) {
     const v = new T.Vector3(x, y, z).project(camera)
     el.style.visibility =
       walking || Math.abs(v.z) > 1 || Math.abs(v.x) > 0.97 || Math.abs(v.y) > 0.99 ? 'hidden' : 'visible'
-    el.style.left = ((v.x + 1) * width) / 2 + 'px'
-    el.style.top = ((1 - v.y) * height) / 2 + 'px'
+    const left = ((v.x + 1) * width) / 2
+    const top = ((1 - v.y) * height) / 2
+    el.style.left = left + 'px'
+    el.style.top = top + 'px'
+    return { left, top }
   }
   let last = -10000
   function draw(ms) {
     requestAnimationFrame(draw)
     if (software && !dirty && (!walking || (!keys.size && !joy.x && !joy.y && !step))) return
-    if (!active || !width || document.hidden || ms - last < (walking || touches.size ? 16 : 32)) return
+    if (!loaded || !active || !width || document.hidden || ms - last < (walking || touches.size ? 16 : 32))
+      return
     const dt = Math.min(0.1, (ms - last) / 1000)
     dirty = false
     last = ms
@@ -246,15 +264,30 @@ export function campus(el, tags) {
     camera.position.copy(eye)
     camera.lookAt(target)
     camera.updateMatrixWorld()
+    centerShadows(target.x, target.z)
     update(elapsed)
-    for (const b of nearGate.values()) b.position.lerp(b.userData.to, 1 - Math.exp(-2 * dt))
-    label(tags.campus, 0, 44, 8)
-    label(tags.stop, 3, 5.1, 47)
+    lighting.sky.position.copy(eye)
+    // Interpolate distance, not world position, so the bus stays on the bend.
+    for (const b of nearGate.values()) {
+      const state = b.userData
+      state.distance = T.MathUtils.damp(state.distance, state.to, 3, dt)
+      const { x, z } = approach(state.inbound, state.distance)
+      const front = approach(state.inbound, state.distance + 3)
+      const rear = approach(state.inbound, state.distance - 3)
+      b.position.set(x, 0.16, z)
+      b.rotation.y = Math.atan2(rear.z - front.z, front.x - rear.x) + (state.inbound ? pi : 0)
+    }
+    const building = label(tags.campus, 0, 45, 17)
+    // A steep overhead view can project both pins onto the same spot.
+    const stop = label(tags.stop, 0, 4.6, 46)
+    if (eye.z < 38 && eye.y < 43 + (38 - eye.z) * 2) tags.stop.style.visibility = 'hidden'
+    else if (selected && Math.abs(building.left - stop.left) < 135 && Math.abs(building.top - stop.top) < 48)
+      tags.campus.style.top = stop.top - 48 + 'px'
     renderer.render(scene, camera)
-    el.classList.add('ready')
+    if (loaded) el.classList.add('ready')
   }
   requestAnimationFrame(draw)
-  liveBus.position.set(3, 0.16, 47.5)
+
   return {
     walk,
     zoom,
@@ -266,12 +299,19 @@ export function campus(el, tags) {
       keys.clear()
       if (active) resize()
     },
-    focus() {
+    focus(view) {
       dirty = true
-      target.set(1, 6, 43)
-      distance = 64
-      pitch = 0.29
-      yaw = 0.38
+      const [x, y, z, azimuth, elevation, range] =
+        view === 'field-view'
+          ? [0, 16, -37, pi + 0.265, 0.115, 145]
+          : view === 'mosque-view'
+            ? [-122, 19, -228, 2.23, 0.16, 118]
+            : [0, 7, 46, -0.44, 0.22, 72]
+      yaw = azimuth
+      pitch = elevation
+      distance = Math.max(range, (range * 0.98) / camera.aspect)
+      const shift = width < 760 ? 0 : distance * 0.133
+      target.set(x - shift * Math.cos(yaw), y, z + shift * Math.sin(yaw))
       home = false
     },
     feed(signals) {

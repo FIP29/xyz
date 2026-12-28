@@ -1,6 +1,6 @@
 import * as T from 'three'
 export function canStand(blocks, x, z) {
-  if (x < -89 || x > 93 || z < -194 || z > 78) return false
+  if (x < -165 || x > 93 || z < -276 || z > 78) return false
   return !blocks.some(([l, r, t, b]) => x > l - 0.36 && x < r + 0.36 && z > t - 0.36 && z < b + 0.36)
 }
 export function move(blocks, position, dx, dz) {
