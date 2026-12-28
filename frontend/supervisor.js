@@ -13,6 +13,7 @@ export async function dispatch() {
     '<div class="tabs">' +
     button('dispatch', 'Schedules', 'active', 'calendar-days') +
     button('stops', 'Stops & queues', '', 'users') +
+    button('lines', 'Line counts', '', 'radio') +
     '</div>'
   const html = trips
     .sort((a, b) => a.arrivalTime.localeCompare(b.arrivalTime))
@@ -96,6 +97,7 @@ export async function stops() {
     '<div class="tabs">' +
     button('dispatch', 'Schedules', '', 'calendar-days') +
     button('stops', 'Stops & queues', 'active', 'users') +
+    button('lines', 'Line counts', '', 'radio') +
     '</div>'
   const html = all
     .sort((a, b) => Number(b.name === campusName) - Number(a.name === campusName))
@@ -118,7 +120,7 @@ export async function stops() {
         '</select>'
       return line(
         r.name,
-        n + ' waiting · ' + (r.active ? 'Open' : 'Closed'),
+        n + ' checked in · ' + (r.active ? 'Open' : 'Closed'),
         traffic +
           '<button class="secondary" data-act="board" data-id="' +
           r.id +
@@ -133,7 +135,7 @@ export async function stops() {
     'stops',
     'Supervisor panel',
     tabs +
-      '<p>Set road congestion at each stop and board students in queue order. Closing a stop prevents new check-ins.</p>' +
+      '<p>These queues track app check-ins. Use Line counts to publish physical headcounts by destination. Closing a stop prevents new check-ins.</p>' +
       html,
     true
   )

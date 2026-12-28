@@ -18,6 +18,7 @@ import {
   portrait,
 } from './ui.js'
 import * as admin from './supervisor.js'
+import { showLines, syncLines, editLine, saveCount, currentDirection } from './lines.js'
 
 const mobile = () => innerWidth <= 800 || innerHeight < 590
 let user = { role: 'GUEST' },
@@ -147,7 +148,8 @@ async function event(type, data) {
     renderFeed(data)
     return
   }
-  if (!signed()) return
+  if (['SYNC', 'SCHEDULE', 'STOPS', 'LINES'].includes(type)) await syncLines()
+  if (!signed() || type === 'LINES') return
   await operational()
   if (!dialog.open) return
   const view = dialog.dataset.view
@@ -274,7 +276,7 @@ function studentPanel() {
   const content = stop
     ? '<div class="note"><h3>' +
       stop.name +
-      '</h3>Queue position ' +
+      '</h3>Queue position (app only) ' +
       queue.position +
       ' of ' +
       queue.count +
@@ -285,13 +287,14 @@ function studentPanel() {
       button('queue', 'Change stop', 'secondary', 'map-pin') +
       button('leave', 'Leave queue', 'secondary') +
       '</div><div id="approaching"></div>'
-    : '<p>Select your waiting stop to join its queue and see the shuttles serving it.</p>' +
+    : '<p>Check the physical line before you go. Checking in lets you follow your stop but does not reserve a seat.</p>' +
       button('queue', 'Choose my stop', 'primary', 'map-pin')
   modal(
     'student',
     'My stop',
     '<div class="stack">' +
       content +
+      button('lines', 'Check shuttle lines', 'secondary', 'users') +
       button('schedule', 'Daily schedule', 'secondary', 'calendar-days') +
       '<div class="line clean"><p>Student ' +
       user.username +
@@ -350,7 +353,8 @@ function allRoutes() {
   modal(
     'all',
     'Shuttle routes',
-    '<p>Choose a route to see it on the live map.</p>' +
+    button('lines', 'Check shuttle lines', 'secondary', 'users') +
+      '<p>Choose a route to see it on the live map.</p>' +
       Object.keys(paths)
         .map((n) => {
           const s = signals.filter((s) => s.route === n)
@@ -395,6 +399,7 @@ function detail(id) {
     shuttle(s),
     '<div class="stack"><div id="detail"></div>' +
       button('track', signed() ? 'Track in 3D' : 'Sign in to track', 'primary', 'navigation', s.id) +
+      button(s.inbound ? 'to-uiu' : 'from-uiu', 'Check shuttle lines', 'secondary', 'users') +
       button('route', 'View route', 'secondary', 'map', s.route) +
       '</div>'
   )
@@ -446,6 +451,7 @@ function help() {
     'help',
     'Campus controls',
     '<p>Drag to orbit the campus, scroll or pinch to zoom, and right-drag to pan. The crosshair resets your view.</p>' +
+      line('Shuttle Lines', 'Compare physical lines with free seats on boarding buses.', icon('users')) +
       line('Live Map', 'Select a shuttle to see its route and estimated arrival.', icon('map')) +
       line(
         'Explore campus',
@@ -513,6 +519,15 @@ async function action(act, id) {
     case 'help':
       help()
       break
+    case 'lines':
+    case 'from-uiu':
+    case 'to-uiu':
+    case 'back-lines':
+      return showLines(act === 'back-lines' ? currentDirection() : act === 'to-uiu', supervisor(), user.demo)
+    case 'refresh-lines':
+      return syncLines()
+    case 'count-line':
+      return editLine(+id)
     case 'schedule':
       return timetable()
     case 'all':
@@ -614,7 +629,8 @@ document.addEventListener('submit', async (e) => {
       dialog.close()
       if (supervisor()) await admin.dispatch()
       else await action(afterLogin, afterId)
-    } else if (form.id === 'trip') await admin.saveTrip(form)
+    } else if (form.id === 'headcount') await saveCount(form, user.demo)
+    else if (form.id === 'trip') await admin.saveTrip(form)
   } catch (error) {
     report(error)
   } finally {
@@ -645,7 +661,7 @@ async function start() {
   const [session, network] = await Promise.all([identify(), request('network')])
   paths = network
   setUser(session)
-  await Promise.all([getSignals(), operational()])
+  await Promise.all([getSignals(), operational(), syncLines()])
   stream()
   if (location.hash === '#supervisor') {
     if (supervisor()) await admin.dispatch()

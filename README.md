@@ -7,12 +7,21 @@ A browser-based simulation of shuttle operations around United International Uni
 The compiled frontend and local Dhaka map are included. With Java 17 or later, run the supplied JAR from its download folder.
 
 ```sh
-java -jar UIU-Shuttle-3D.jar
+java -jar UIU-Shuttle-Lines.jar
 ```
 
 Open [the campus](http://localhost:8080/) or [the supervisor panel](http://localhost:8080/admin.html). Choose another port by adding `--server.port=3000`. A WebGL-enabled browser with hardware acceleration is recommended. No map token or CDN connection is needed.
 
 To build from this source tree with a JDK 17+ and the Maven wrapper, run `./mvnw clean package` on macOS or Linux, or `mvnw.cmd clean package` on Windows. Then run `java -jar target/uiu-shuttle-0.0.1-SNAPSHOT.jar`. Maven needs network access on the first build. If a zip tool loses executable permissions, run `sh mvnw clean package`.
+
+## Check a shuttle line before leaving
+
+Open **Shuttle Lines** without signing in. **From UIU** shows one physical line per destination. **To UIU** shows the city stops separately. The dashboard shortcut highlights a reported outbound line. The map button opens that route.
+
+- Only shuttles marked **Boarding** for the selected direction contribute seats. Subtract occupied seats from the combined vehicle capacities, then compare the remainder with students still waiting. For example, three empty 50-seat buses and 200 waiting students leave 50 people without seats. Exactly 150 waiting leaves no room for a new arrival.
+- A supervisor opens **Line counts**, selects a direction and clicks **Count**. Enter students still waiting and passengers aboard each shuttle. Use **Board 1** to transfer one person between those figures, then **Publish count**. Enter zero for a verified empty line. Reports can also be entered before the first bus arrives.
+- Counts are manual estimates. Missing or expired reports show a dash. A boarding change requires a new headcount. A report expires after 10 minutes. The student board updates over the existing live connection, with polling during disconnection. App check-ins are separate from physical counts. They do not guarantee seats.
+- The demo starts with a sample Kuril count. The simulation uses in-memory storage by default, so a restart resets the counts.
 
 ## Try both roles
 
@@ -54,7 +63,7 @@ Frontend sources live in `frontend/`. Install dependencies with Node 20+ and `np
 
 `GET /api/feed` returns the public snapshot. `GET /api/positions` bootstraps signed-in tracking. `/ws` is a native STOMP endpoint. Subscribe to `/topic/updates` for public fleet snapshots and invalidation events, and to `/topic/gps` after sign-in for simulated GPS samples every two seconds. HTTP refresh is a fallback during reconnects. To integrate real hardware, replace the simulation in Fleet with authenticated, timestamped device positions matched by bus ID, keeping the public and private signals separate.
 
-Run `./mvnw test` for session permissions, schedule dispatch, queue ordering and GPS sampling. Run `npm test` for collision tests.
+Run `./mvnw test` for session permissions, schedule dispatch, queue ordering, physical line capacity, expiry and GPS sampling. Run `npm test` for collision tests.
 
 ## Credits
 

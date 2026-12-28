@@ -2,6 +2,12 @@ package com.uiu.uiushuttle;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.uiu.uiushuttle.repository.*;
+import com.uiu.uiushuttle.model.*;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.ArrayList;
+import java.time.LocalTime;
+import org.springframework.transaction.annotation.Transactional;
 import com.uiu.uiushuttle.service.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -109,5 +115,106 @@ class UiuShuttleApplicationTests {
         assertThat(fleet.positions()).anyMatch(signal->signal.id()==id);
         mvc.perform(secure(post("/api/schedules"),admin).contentType(APPLICATION_JSON).content(change.replace("SCHEDULED","BOARDING")))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Autowired LineService lines;
+    @Autowired LineReportRepository counts;
+    @Autowired BusRepository buses;
+
+    private LineService.Summary line(long route, boolean inbound) {
+        return lines.board().lines().stream()
+                .filter(r -> r.routeId() == route && r.inbound() == inbound).findFirst().orElseThrow();
+    }
+
+    @Test
+    @Transactional
+    void physicalLineIsPublicButOnlySupervisorsCanCount() throws Exception {
+        var admin = signIn("admin");
+        var student = signIn("011231001");
+        var id = routes.findByName("Kuril").orElseThrow().getId();
+        var url = "/api/lines/" + id + "?inbound=false";
+        mvc.perform(get("/api/lines")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.lines.length()").value(14))
+                .andExpect(jsonPath("$.lines[0].coaches").doesNotExist());
+        mvc.perform(get(url)).andExpect(status().isUnauthorized());
+        mvc.perform(get(url).session(student)).andExpect(status().isForbidden());
+        mvc.perform(get(url).session(admin)).andExpect(status().isOk());
+        var edit = lines.editor(id, false);
+        var coach = edit.coaches().get(0);
+        String body = mapper.writeValueAsString(Map.of("revision",edit.revision(),"waiting",200,
+                "boarded",Map.of(coach.key(),2)));
+        mvc.perform(secure(put(url),student).contentType(APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(url).session(admin).contentType(APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        for (String bad : new String[]{"-2","1.3","100000","null"}) {
+            String invalid = body.replace("\"waiting\":200", "\"waiting\":" + bad);
+            mvc.perform(secure(put(url),admin).contentType(APPLICATION_JSON).content(invalid))
+                    .andExpect(status().isBadRequest());
+        }
+        String overCapacity = mapper.writeValueAsString(Map.of("revision", edit.revision(), "waiting", 0,
+                "boarded", Map.of(coach.key(), coach.capacity() + 1)));
+        mvc.perform(secure(put(url),admin).contentType(APPLICATION_JSON).content(overCapacity))
+                .andExpect(status().isBadRequest());
+        mvc.perform(secure(put(url),admin).contentType(APPLICATION_JSON).content(body))
+                .andExpect(status().isOk());
+        counts.flush();
+        assertThat(line(id,false).seatsLeft()).isEqualTo(50);
+        assertThat(line(id,false).shortage()).isEqualTo(150);
+        assertThat(line(id,true).waiting()).isNull();
+        mvc.perform(secure(put(url),admin).contentType(APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @Transactional
+    void threeFiftySeatBusesOnlyServeTheirOwnDirectionAndLine() {
+        var route = routes.findByName("Notun Bazar").orElseThrow();
+        long id = route.getId();
+        var start = LocalTime.NOON;
+        var out = new ArrayList<Schedule>();
+        for (int i = 0; i < 4; i++) {
+            var bus = buses.save(new LargeBus("TEST-" + i, 50, 80, 90));
+            var trip = new Schedule(bus, route, start, start.plusMinutes(10), ScheduleStatus.BOARDING);
+            trip.setInbound(i==3);
+            out.add(trips.save(trip));
+        }
+        var editor = lines.editor(id,false);
+        assertThat(editor.line().waiting()).isNull();
+        assertThat(editor.line().busCount()).isEqualTo(3);
+        assertThat(editor.line().capacity()).isEqualTo(150);
+        assertThat(line(id,true).capacity()).isEqualTo(50);
+        var onboard = new HashMap<String,Integer>();
+        editor.coaches().forEach(c -> onboard.put(c.key(),0));
+        for(int waiting : new int[]{300,200,150,100,0}){
+            lines.record(id,false,lines.editor(id,false).revision(),waiting,onboard);
+            counts.flush();
+            var reading = line(id,false);
+            assertThat(reading.shortage()).isEqualTo(Math.max(0,waiting-150));
+            assertThat(reading.surplus()).isEqualTo(Math.max(0,150-waiting));
+            if(waiting==150) assertThat(reading.state()).isEqualTo(LineService.State.FULL);
+        }
+        out.get(1).setStatus(ScheduleStatus.DEPARTED);
+        assertThat(line(id,false).state()).isEqualTo(LineService.State.CHANGED);
+        assertThat(line(id,false).capacity()).isEqualTo(100);
+        assertThat(line(id,false).surplus()).isNull();
+        assertThat(line(id,true).waiting()).isNull();
+    }
+
+    @Test
+    @Transactional
+    void noBusStaleAndClosedAreNotSeatPromises() {
+        var route=routes.findByName("Aftabnagar").orElseThrow();
+        var id=route.getId();
+        assertThat(line(id,false).waiting()).isNull();
+        lines.record(id,false,-1,32,Map.of());
+        assertThat(line(id,false).state()).isEqualTo(LineService.State.NO_BUS);
+        assertThat(line(id,false).waiting()).isEqualTo(32);
+        var saved=counts.findById(LineService.id(id,false)).orElseThrow();
+        saved.record(32,Map.of(),System.currentTimeMillis()-LineService.VALID_MILLIS);
+        assertThat(line(id,false).state()).isEqualTo(LineService.State.STALE);
+        assertThat(line(id,false).waiting()).isNull();
+        route.setActive(false);
+        assertThat(line(id,false).state()).isEqualTo(LineService.State.CLOSED);
     }
 }

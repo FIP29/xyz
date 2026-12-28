@@ -35,6 +35,7 @@ public class AccessConfig {
     SecurityFilterChain access(HttpSecurity http) throws Exception {
         return http.authorizeHttpRequests(auth -> auth
             .requestMatchers("/api/session", "/api/health", "/api/feed", "/api/network").permitAll()
+            .requestMatchers(HttpMethod.GET, "/api/lines").permitAll()
             .requestMatchers("/api/queue/join", "/api/queue/me").hasRole("STUDENT")
             .requestMatchers(HttpMethod.GET, "/api/routes", "/api/schedules", "/api/positions").authenticated()
             .requestMatchers("/api/**").hasRole("SUPERVISOR")

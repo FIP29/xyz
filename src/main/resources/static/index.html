@@ -14,6 +14,9 @@
       <nav>
         <button data-act="campus" class="active" aria-current="page"><i data-i="box"></i>3D Campus</button>
         <button data-act="map"><i data-i="map"></i>Live Map</button>
+        <button data-act="lines">
+          <i data-i="users"></i><span><span class="full-label">Shuttle </span>Lines</span>
+        </button>
         <button data-act="schedule"><i data-i="calendar-days"></i>Schedule</button>
       </nav>
       <div class="actions">
@@ -45,6 +48,7 @@
         </button>
         <div class="feed-content">
           <div id="list"></div>
+          <button data-act="lines" id="line-shortcut">Check shuttle lines</button>
           <button data-act="all" class="feed-foot">View all routes<i data-i="arrow-right"></i></button>
         </div>
       </aside>

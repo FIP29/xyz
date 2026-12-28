@@ -8,6 +8,9 @@ import org.springframework.context.annotation.Configuration;
 
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
+import com.uiu.uiushuttle.service.LineService;
+import org.springframework.beans.factory.annotation.Value;
 
 @Configuration
 public class DataSeeder {
@@ -16,7 +19,9 @@ public class DataSeeder {
     CommandLineRunner seedData(RouteRepository routeRepo,
                                BusRepository busRepo,
                                DriverRepository driverRepo,
-                               ScheduleRepository scheduleRepo) {
+                               ScheduleRepository scheduleRepo,
+                               LineReportRepository reports,
+                               @Value("${shuttle.demo}") boolean demo) {
         return args -> {
             if (routeRepo.findByName("UIU Campus").isEmpty() && routeRepo.count() > 0)
                 routeRepo.save(new Route("UIU Campus", Difficulty.EASY));
@@ -73,6 +78,11 @@ public class DataSeeder {
                 trip.dispatch(System.currentTimeMillis(), i == 0 ? 1340 : i == 2 ? 4400 : 0);
             }
             scheduleRepo.saveAll(trips);
+            if (demo) {
+                var example = new LineReport(LineService.id(kuril.getId(), false));
+                example.record(62, Map.of(LineService.key(trips.get(1)), 8), System.currentTimeMillis());
+                reports.save(example);
+            }
         };
     }
 }
